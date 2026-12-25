@@ -6,3 +6,10 @@ data/raw/
 .ipynb_checkpoints/
 __pycache__/
 .venv/
+
+data/
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
