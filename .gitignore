@@ -13,3 +13,10 @@ report/*.bbl
 report/*.blg
 report/*.log
 report/*.out
+
+data/
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
