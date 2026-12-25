@@ -1,0 +1,231 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.68in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,citecolor=blue!60!black,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{../figures/}}
+
+\setlength{\columnsep}{0.24in}
+\setlength{\parskip}{2pt}
+
+\title{\vspace{-1.0cm}\large\textbf{Confounder-Controlled Dissection of \textit{KRAS} Mutations, Immune Checkpoint Expression, and Survival in Colorectal Cancer Across Multi-Platform Cohorts}}
+\author{Jesu M. Kashyap\\
+\small BS--MS Dual Degree Program, Indian Institute of Science Education and Research (IISER) Bhopal\\
+\small Code \& Reproducible Pipeline: \url{https://github.com/jesu25-wq/kras-crc-immune-microenvironment}}
+\date{\small December 2026}
+
+\begin{document}
+\twocolumn[
+\begin{@twocolumnfalse}
+\maketitle
+\vspace{-0.45cm}
+\begin{abstract}
+\noindent\textbf{Background:} Oncogenic \textit{KRAS} mutations occur in $\sim$40\% of colorectal cancers (CRC) and have been linked to an immune-suppressive tumor microenvironment (TME). However, \textit{KRAS} mutations are strongly depleted in hyper-inflamed microsatellite instability-high (MSI-H) tumors and mutually exclusive with \textit{BRAF} mutations, creating severe confounding in unadjusted biomarker studies.\\
+\textbf{Methods:} We evaluated 1,027 primary CRCs across two independent, multi-platform cohorts: TCGA-COAD/READ discovery ($N=529$, RNA-seq + WES) and GEO \texttt{GSE39582} validation ($N=498$, Affymetrix HG-U133 Plus 2.0). Tumors were stratified into four MSI $\times$ \textit{KRAS} groups. We assessed four immune checkpoints (\textit{CD274}/PD-L1, \textit{PDCD1}/PD-1, \textit{CD8A}, \textit{CTLA4}) and eight published TME signatures (CYT, 18-gene GEP, cytotoxic, CD8$^+$, Treg, macrophage, B-cell, and overall immune scores) using Mann--Whitney U tests, Benjamini--Hochberg FDR correction, and nested standardized linear models (naive, MSI-adjusted, and MSI+\textit{BRAF}-adjusted). Overall survival (OS), progression-free survival (PFS), and relapse-free survival (RFS) were modeled with Kaplan--Meier curves and multivariable Cox proportional hazards regression.\\
+\textbf{Results:} \textit{KRAS} mutations were under-represented in MSI-H vs.\ MSS tumors in both TCGA (31.1\% vs.\ 42.9\%, $\text{OR}=0.601, p=0.0575$) and \texttt{GSE39582} (29.2\% vs.\ 42.7\%, $\text{OR}=0.552, p=0.0375$). Naive TCGA depletion of \textit{CD8A} ($\beta=-0.200, p=0.023$) and \textit{CTLA4} ($\beta=-0.192, p=0.030$) lost significance after MSI adjustment ($q=0.113$), and \textit{CD274} and \textit{PDCD1} were null in both cohorts after MSI control (all $q \ge 0.330$). In contrast, multi-gene cytotoxic ($\beta=-0.246, q=0.030$), Treg ($\beta=-0.237, q=0.039$), and overall immune ($\beta=-0.212, q=0.046$) depletion persisted in TCGA after MSI adjustment, with cytotoxic ($p=0.0185$) and Treg ($p=0.0170$) scores surviving \textit{BRAF} adjustment. Externally in \texttt{GSE39582}, cytotoxic depletion showed the strongest cross-platform concordance (naive $\beta=-0.239, p=0.0087$; MSI-adjusted $\beta=-0.150, p=0.0663$), whereas Treg depletion did not replicate. In multivariable Cox models, \textit{KRAS} mutation independently predicted worse TCGA PFS ($\text{HR}=1.61, 95\%\text{ CI }1.13\text{--}2.30, p=0.0088$) and trended toward worse \texttt{GSE39582} OS ($\text{HR}=1.30, p=0.0958$). Neither checkpoint expression nor cytotoxic infiltration independently predicted survival or mediated the \textit{KRAS} progression penalty ($<4\%$ log-HR attenuation).\\
+\textbf{Conclusions:} Apparent \textit{KRAS}-associated suppression of individual immune checkpoints in CRC is largely an artifact of MSI and \textit{BRAF} confounding. \textit{KRAS} mutations exert a modest, MSI-independent dampening of cytotoxic effector programs while worsening disease progression through largely non-immune-mediated pathways.
+\end{abstract}
+\vspace{0.35cm}
+\end{@twocolumnfalse}
+]
+
+\section{Introduction}
+Colorectal cancer (CRC) exhibits striking immunological heterogeneity governed largely by mismatch-repair (MMR) status. Microsatellite instability-high (MSI-H/dMMR) tumors accumulate dense frameshift neoantigens, vigorous CD8$^+$ T-cell infiltration, and compensatory upregulation of immune checkpoints such as PD-L1 (\textit{CD274}) and PD-1 (\textit{PDCD1}), driving durable clinical responses to PD-1 blockade \cite{le2015,guinney2015}. Conversely, microsatellite-stable (MSS/pMMR) tumors comprise $\sim$85\% of CRCs and remain largely refractory to single-agent checkpoint inhibition.
+
+Somatic activating mutations in \textit{KRAS} (predominantly codons 12, 13, and 146) occur in $\sim$40\% of CRCs \cite{tcga2012}. Preclinical models demonstrate that oncogenic \textit{KRAS} can suppress interferon regulatory factor 2 (IRF2) and recruit myeloid-derived suppressor cells \cite{liao2019}, and prior bulk-tumor analyses have associated \textit{KRAS} mutation with reduced immune reactivity \cite{lal2018}. Yet evaluating \textit{KRAS}-driven immune exclusion in clinical cohorts faces a critical structural confounder: \textit{KRAS} mutations are enriched in MSS tumors and mutually exclusive with \textit{BRAF} V600E mutations, which themselves cluster heavily within hyper-inflamed sporadic MSI-H tumors \cite{tcga2012,guinney2015}. Unstratified \textit{KRAS}-mutant versus wildtype comparisons therefore risk misattributing MSI-H/BRAF-driven immune inflation in the wildtype comparator to active \textit{KRAS}-mediated immunosuppression.
+
+Here, we test whether \textit{KRAS}-mutant CRCs exhibit genuine, confounder-independent alterations in immune checkpoint expression, functional TME infiltration, and survival after rigorous MSI and \textit{BRAF} control across 1,027 primary tumors from TCGA-COAD/READ and the independent French CIT microarray cohort (\texttt{GSE39582}).
+
+\section{Materials and Methods}
+\subsection{Study Cohorts and Data Hygiene}
+Discovery data from the TCGA Pan-Cancer Atlas Colorectal Adenocarcinoma cohort (TCGA-COAD/READ) \cite{tcga2012,liu2018} were retrieved via cBioPortal \cite{cerami2012}. To avoid contaminating the \textit{KRAS}-wildtype denominator with unsequenced samples, we restricted mutation calls strictly to whole-exome sequenced tumors (\texttt{sequenced\_samples}) and excluded synonymous (\texttt{Silent}) variants for \textit{KRAS}, \textit{BRAF}, and \textit{NRAS}. MSI-H was defined using the validated \texttt{MSIsensor} threshold ($\ge 3.5$) \cite{niu2014}. RSEM mRNA counts were transformed as $\log_2(\text{RSEM}+1)$. Intersecting complete WES, RNA-seq, and MSI annotations yielded $N=529$ primary tumors.
+
+External validation used primary colon adenocarcinomas from GEO \texttt{GSE39582} (Affymetrix HG-U133 Plus 2.0, GPL570; Marisa et al.) \cite{marisa2013}. Non-tumoral mucosa samples ($n=19$) were excluded, and \texttt{dMMR}/\texttt{pMMR} labels were mapped to MSI-H/MSS. Multi-probe genes were collapsed by retaining the single unambiguous probe with highest interquartile range (IQR) across tumors. Requiring non-missing \textit{KRAS}, MMR, and microarray expression yielded $N=498$ primary validation tumors.
+
+\subsection{Immune Checkpoints and TME Signatures}
+We focused \textit{a priori} on four canonical immune checkpoints (\textit{CD274}, \textit{PDCD1}, \textit{CD8A}, \textit{CTLA4}) and eight cross-platform TME signatures: Cytolytic Activity ($\text{CYT} = \frac{1}{2}[\log_2(\textit{GZMA}+1)+\log_2(\textit{PRF1}+1)]$) \cite{rooney2015}, the 18-gene IFN-$\gamma$/T-cell-inflamed GEP \cite{ayers2017}, and standardized lineage signatures adapted from Danaher et al.\ \cite{danaher2017} for CD8$^+$ T cells (\textit{CD8A, CD8B}), Cytotoxic cells (\textit{GZMA, GZMB, GZMH, PRF1, NKG7, GNLY}), Tregs (\textit{FOXP3, IL2RA, CCR8, IKZF2}), Macrophages (\textit{CD68, CD84, CD163, MS4A4A}), B cells (\textit{MS4A1, CD19, CD79A, BLK}), and a 15-gene Overall Immune composite.
+
+\subsection{Statistical Framework}
+\textit{KRAS}--MSI co-occurrence was tested with two-sided Fisher's exact tests. Non-parametric group comparisons used two-sided Mann--Whitney U and Kruskal--Wallis tests with Benjamini--Hochberg false discovery rate (FDR, $q$) across all 12 markers. To quantify confounding directly, each marker was $z$-standardized ($Y_z$) and modeled via nested ordinary least squares (OLS):
+\begin{align*}
+\text{Naive:} &\quad Y_z \sim \text{KRAS}, \\
+\text{MSI-Adjusted:} &\quad Y_z \sim \text{KRAS} + \text{MSI}, \\
+\text{MSI+BRAF-Adjusted:} &\quad Y_z \sim \text{KRAS} + \text{MSI} + \text{BRAF},
+\end{align*}
+plus an interaction model ($Y_z \sim \text{KRAS} \times \text{MSI}$). Overall survival (OS), progression-free survival (PFS; TCGA), disease-specific survival (DSS; TCGA), and relapse-free survival (RFS; \texttt{GSE39582}) were evaluated via Kaplan--Meier log-rank tests and multivariable Cox proportional hazards models adjusted for \textit{KRAS}, MSI, AJCC/TNM stage (III--IV vs.\ I--II), age (per 10 years), and sex, entering immune markers ($+1$ SD) one at a time to prevent collinearity. Proportional hazards assumptions were checked using Schoenfeld residuals, and discrimination was quantified by Harrell's C-index. All scripts are publicly archived in Python 3 (\texttt{scipy}, \texttt{statsmodels}, \texttt{lifelines}).
+\section{Results}
+\subsection{Cohort Characteristics and \textit{KRAS}--MSI Confounding}
+Baseline characteristics across TCGA-COAD/READ ($N=529$) and \texttt{GSE39582} ($N=498$) were closely aligned (Table~\ref{tab:cohort}). \textit{KRAS} mutation prevalence was 41.2\% (218/529) in TCGA---dominated by G12D ($n=57$), G12V ($n=48$), G13D ($n=36$), A146T ($n=16$), and G12C ($n=14$)---and 40.8\% (203/498) in \texttt{GSE39582}. MSI-H prevalence was 14.0\% (74/529) and 14.5\% (72/498), respectively.
+
+Crucially, both cohorts exhibited the same structural confounder: \textit{KRAS} mutations were substantially less frequent in MSI-H than in MSS tumors in TCGA (31.1\% [23/74] vs.\ 42.9\% [195/455]; $\text{OR}=0.601, p=0.0575$) and significantly depleted in \texttt{GSE39582} (29.2\% [21/72] vs.\ 42.7\% [182/426]; $\text{OR}=0.552, p=0.0375$). Follow-up was substantially more mature in \texttt{GSE39582} (median OS 51.0 months, 172 deaths) than in TCGA (median OS 21.0 months, 109 deaths).
+
+\begin{table}[t]
+\centering
+\caption{Baseline clinical and molecular characteristics of discovery and validation cohorts.}
+\label{tab:cohort}
+\scriptsize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Characteristic} & \textbf{TCGA-COAD/READ} & \textbf{GEO GSE39582} \\
+\midrule
+Analytic Cohort ($N$) & 529 & 498 \\
+Platform & RNA-seq + WES & GPL570 Microarray \\
+Age, median (IQR), yrs & 67.0 (57.0--75.5) & 69.0 (59.0--76.0) \\
+Male sex, $n/N$ (\%) & 274/527 (52.0\%) & 277/498 (55.6\%) \\
+Stage III--IV, $n/N$ (\%) & 221/515 (42.9\%) & 247/498 (49.6\%) \\
+\textit{BRAF}-Mutant, $n/N$ (\%) & 62/529 (11.7\%) & 45/463 (9.7\%) \\
+\midrule
+\textbf{MSI $\times$ \textit{KRAS} Strata, $n$ (\%)} & & \\
+\quad MSS / \textit{KRAS}-WT & 260 (49.1\%) & 244 (49.0\%) \\
+\quad MSS / \textit{KRAS}-Mut & 195 (36.9\%) & 182 (36.5\%) \\
+\quad MSI-H / \textit{KRAS}-WT & 51 (9.6\%) & 51 (10.2\%) \\
+\quad MSI-H / \textit{KRAS}-Mut & 23 (4.3\%) & 21 (4.2\%) \\
+Fisher's Exact OR ($p$) & 0.601 (0.0575) & 0.552 (0.0375) \\
+\midrule
+Median OS (Deaths) & 21.0 mo (109) & 51.0 mo (172) \\
+Median PFS / RFS (Events) & 19.0 mo (133) & 42.0 mo (159) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.88\textwidth]{fig1_checkpoints_by_kras_msi.pdf}
+\caption{Distribution of $\log_2(\text{RSEM}+1)$ expression for \textit{CD274} (PD-L1), \textit{PDCD1} (PD-1), \textit{CD8A}, and \textit{CTLA4} across the four MSI $\times$ \textit{KRAS} strata in TCGA-COAD/READ ($N=529$). Brackets report within-stratum two-sided Mann--Whitney U $p$-values. None of the four checkpoints differ significantly by \textit{KRAS} status within either MSS or MSI-H tumors.}
+\label{fig:fig1}
+\end{figure*}
+
+\subsection{Individual Checkpoints Are Confounded by MSI and \textit{BRAF}}
+Within TCGA, MSI-H status produced massive upward shifts across all four immune checkpoints, visually dominating any within-stratum \textit{KRAS} differences (Figure~\ref{fig:fig1}). Within MSS tumors, Mann--Whitney tests showed no significant differences between \textit{KRAS}-mutant and \textit{KRAS}-wildtype tumors for \textit{CD274} ($p=0.439$), \textit{PDCD1} ($p=0.595$), \textit{CD8A} ($p=0.253$), or \textit{CTLA4} ($p=0.190$); the same held inside MSI-H tumors ($p=0.086\text{--}0.283$).
+
+Nested regression exposed the confounder trap quantitatively (Table~\ref{tab:tme}, Figure~\ref{fig:fig2}). In unadjusted TCGA OLS models, \textit{CD8A} ($\beta=-0.200, p=0.0233$) and \textit{CTLA4} ($\beta=-0.192, p=0.0301$) appeared significantly suppressed in \textit{KRAS}-mutant tumors. Adding MSI attenuated these estimates by 23.6\% and 19.8\%, rendering both non-significant (\textit{CD8A}: $\beta=-0.153, p=0.0720, q=0.1131$; \textit{CTLA4}: $\beta=-0.154, p=0.0754, q=0.1131$). Adding \textit{BRAF} further attenuated \textit{CD274} by 83.1\% ($\beta=-0.024, p=0.781$) and \textit{CD8A} by 54.9\% ($\beta=-0.090, p=0.295$). External validation in \texttt{GSE39582} confirmed this null pattern: naive \textit{CTLA4} depletion ($\beta=-0.190, p=0.0372$) vanished after MSI control ($\beta=-0.123, p=0.154, q=0.623$), and \textit{CD274}, \textit{PDCD1}, and \textit{CD8A} were uniformly null ($q \ge 0.890$).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig2_tme_confounder_comparison.pdf}
+\caption{Confounder control in TCGA-COAD/READ. \textbf{(A)} Standardized OLS effect sizes ($\beta$ with 95\% CI) of \textit{KRAS} mutation before (gray) and after (red) MSI adjustment across all 12 immune markers. \textbf{(B)} Median $z$-score heatmap across the four MSI $\times$ \textit{KRAS} strata showing primary segregation by MSI status with secondary cytotoxic/Treg dampening in \textit{KRAS}-mutant tumors.}
+\label{fig:fig2}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{Standardized OLS regression estimates ($\beta$ in SD units for \textit{KRAS}-Mut vs.\ WT) comparing Naive, MSI-adjusted, and MSI+\textit{BRAF}-adjusted models in TCGA-COAD/READ ($N=529$) and \texttt{GSE39582} ($N=498$). Bold indicates MSI-adjusted $q < 0.05$.}
+\label{tab:tme}
+\scriptsize
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+ & \multicolumn{5}{c}{\textbf{TCGA-COAD/READ (Discovery, RNA-seq)}} & \multicolumn{5}{c}{\textbf{GEO GSE39582 (Validation, Microarray)}} \\
+\cmidrule(lr){2-6} \cmidrule(lr){7-11}
+\textbf{Marker} & \textbf{Naive $\beta$} & \textbf{MSI-Adj $\beta$} & \textbf{$p$} & \textbf{FDR $q$} & \textbf{+BRAF $p$} & \textbf{Naive $\beta$} & \textbf{MSI-Adj $\beta$} & \textbf{$p$} & \textbf{FDR $q$} & \textbf{+BRAF $p$} \\
+\midrule
+\textit{CD274} (PD-L1) & $-0.141$ & $-0.084$ & 0.3135 & 0.3302 & 0.7807 & $-0.093$ & $+0.002$ & 0.9814 & 0.9814 & 0.2597 \\
+\textit{PDCD1} (PD-1) & $-0.129$ & $-0.083$ & 0.3302 & 0.3302 & 0.7430 & $+0.084$ & $+0.070$ & 0.4450 & 0.8899 & 0.4923 \\
+\textit{CD8A} & $-0.200^{*}$ & $-0.153$ & 0.0720 & 0.1131 & 0.2954 & $-0.086$ & $-0.021$ & 0.8054 & 0.9639 & 0.5423 \\
+\textit{CTLA4} & $-0.192^{*}$ & $-0.154$ & 0.0754 & 0.1131 & 0.2067 & $-0.190^{*}$ & $-0.123$ & 0.1543 & 0.6230 & 0.2524 \\
+\midrule
+CYT Score & $-0.249^{**}$ & $-0.183$ & 0.0242 & 0.0720 & 0.1231 & $-0.143$ & $-0.052$ & 0.5207 & 0.8927 & 0.5844 \\
+GEP-18 Score & $-0.235^{**}$ & $-0.182$ & 0.0300 & 0.0720 & 0.1418 & $-0.107$ & $-0.027$ & 0.7476 & 0.9639 & 0.5822 \\
+\textbf{Overall Immune} & $-0.265^{**}$ & $\mathbf{-0.212}$ & \textbf{0.0116} & \textbf{0.0464} & 0.0591 & $-0.110$ & $-0.033$ & 0.6958 & 0.9639 & 0.5204 \\
+CD8$^+$ T-cell & $-0.174^{*}$ & $-0.137$ & 0.1142 & 0.1523 & 0.2624 & $+0.075$ & $+0.124$ & 0.1655 & 0.6230 & 0.0243 \\
+\textbf{Cytotoxic Score} & $-0.311^{***}$ & $\mathbf{-0.246}$ & \textbf{0.0025} & \textbf{0.0295} & \textbf{0.0185} & $-0.239^{**}$ & $-0.150$ & 0.0663 & 0.6230 & 0.3384 \\
+\textbf{Treg Score} & $-0.266^{**}$ & $\mathbf{-0.237}$ & \textbf{0.0065} & \textbf{0.0389} & \textbf{0.0170} & $+0.054$ & $+0.093$ & 0.3031 & 0.7274 & 0.0300 \\
+Macrophage Score & $-0.207^{*}$ & $-0.173$ & 0.0466 & 0.0931 & 0.1400 & $-0.173$ & $-0.109$ & 0.2077 & 0.6230 & 0.8161 \\
+B-cell Score & $-0.085$ & $-0.088$ & 0.3232 & 0.3302 & 0.5617 & $-0.024$ & $-0.013$ & 0.8835 & 0.9639 & 0.4181 \\
+\bottomrule
+\multicolumn{11}{@{}l@{}}{\scriptsize Naive $p$-values: $^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$. All \textit{KRAS} $\times$ MSI interaction terms were non-significant in TCGA ($p=0.397\text{--}0.962$) and GEO ($p=0.070\text{--}0.895$).}
+\end{tabular}
+\end{table*}
+
+\subsection{Selective Persistence of Cytotoxic Depletion Across Platforms}
+Unlike single checkpoint genes, multi-gene functional signatures retained statistically significant \textit{KRAS}-associated depletion in TCGA after MSI adjustment and FDR correction: Cytotoxic score ($\beta=-0.246, p=0.0025, q=0.0295$), Treg score ($\beta=-0.237, p=0.0065, q=0.0389$), and Overall Immune score ($\beta=-0.212, p=0.0116, q=0.0464$), with nominal depletion in CYT ($p=0.0242$), GEP-18 ($p=0.0300$), and Macrophage ($p=0.0466$) scores (Table~\ref{tab:tme}). Both Cytotoxic ($\beta=-0.195, p=0.0185$) and Treg ($\beta=-0.213, p=0.0170$) depletion remained significant after additional \textit{BRAF} adjustment. No \textit{KRAS} $\times$ MSI interaction term was significant ($p=0.397\text{--}0.962$), indicating uniform directional effects across MSS and MSI-H tumors.
+
+Cross-platform replication in \texttt{GSE39582} narrowed these discovery hits (Figure~\ref{fig:fig5}A). The Cytotoxic signature emerged as the most concordant signal across cohorts (naive $\beta=-0.239, p=0.0087$; MSI-adjusted $\beta=-0.150, 95\%\text{ CI }-0.310\text{ to }0.010, p=0.0663$), alongside directional concordance for Macrophage ($\beta=-0.109$) and \textit{CTLA4} ($\beta=-0.123$). By contrast, Treg ($\beta=+0.093, p=0.303$) and CD8$^+$ T-cell ($\beta=+0.124, p=0.166$) scores failed to replicate negatively on microarrays, highlighting sensitivity to platform dynamic range and cohort composition.
+\subsection{Survival Modeling and Non-Mediation of \textit{KRAS} Risk}
+In TCGA-COAD/READ, multivariable Cox modeling of OS ($N=493$, 100 deaths, C-index $=0.704$; Table~\ref{tab:cox}, Figure~\ref{fig:fig3}--\ref{fig:fig4}) confirmed strong prognostic impact for Stage III--IV ($\text{HR}=3.54, p<0.0001$) and older age ($\text{HR}=1.56$ per 10 years, $p<0.0001$), whereas \textit{KRAS} mutation ($\text{HR}=0.88, p=0.549$) and MSI-H ($\text{HR}=0.93, p=0.823$) were not significantly associated with short-term OS. Crucially, however, \textit{KRAS} mutation was a robust independent predictor of worse TCGA progression-free survival (PFS; $N=491$, 125 events: $\text{HR}=1.61, 95\%\text{ CI }1.13\text{--}2.30, p=0.0088$; C-index $=0.672$). Disease-specific survival ($N=473$, 58 events) was directionally concordant ($\text{HR}=1.23, p=0.432$).
+
+In the longer-follow-up \texttt{GSE39582} cohort (Table~\ref{tab:cox}, Figure~\ref{fig:fig5}B), MSI-H independently protected against relapse (RFS $N=454$, 130 events: $\text{HR}=0.45, 95\%\text{ CI }0.23\text{--}0.90, p=0.0232$), while \textit{KRAS} mutation showed a positive point estimate for RFS ($\text{HR}=1.19, p=0.320$) and a borderline-adverse trend for OS ($N=488$, 168 deaths: $\text{HR}=1.30, 95\%\text{ CI }0.95\text{--}1.77, p=0.0958$).
+
+\begin{table}[t]
+\centering
+\caption{Multivariable Cox proportional hazards models across TCGA-COAD/READ and \texttt{GSE39582} (adjusted for \textit{KRAS}, MSI, Stage III--IV, Age/10 yrs, and Sex).}
+\label{tab:cox}
+\scriptsize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Cohort / Endpoint / Variable} & \textbf{$N$ (Ev)} & \textbf{HR} & \textbf{95\% CI} & \textbf{$p$} \\
+\midrule
+\textbf{TCGA OS (C = 0.704)} & 493 (100) & & & \\
+\quad \textit{KRAS}-Mut (vs.\ WT) & & 0.88 & 0.59--1.33 & 0.5492 \\
+\quad MSI-H (vs.\ MSS) & & 0.93 & 0.51--1.70 & 0.8232 \\
+\quad Stage III--IV (vs.\ I--II) & & 3.54 & 2.32--5.41 & $<$0.0001 \\
+\quad Age (per +10 yrs) & & 1.56 & 1.31--1.85 & $<$0.0001 \\
+\quad + \textit{CD274} (+1 SD) & & 0.96 & 0.78--1.18 & 0.6982 \\
+\quad + Cytotoxic Score (+1 SD) & & 0.97 & 0.79--1.18 & 0.7473 \\
+\midrule
+\textbf{TCGA PFS (C = 0.672)} & 491 (125) & & & \\
+\quad \textit{KRAS}-Mut (Base) & & \textbf{1.61} & \textbf{1.13--2.30} & \textbf{0.0088} \\
+\quad + \textit{CD274} (+1 SD) & & 0.91 & 0.76--1.09 & 0.3084 \\
+\quad + Cytotoxic Score (+1 SD) & & 0.90 & 0.74--1.08 & 0.2420 \\
+\midrule
+\textbf{GEO RFS (C = 0.627)} & 454 (130) & & & \\
+\quad \textit{KRAS}-Mut (vs.\ WT) & & 1.19 & 0.84--1.70 & 0.3197 \\
+\quad MSI-H (vs.\ MSS) & & \textbf{0.45} & \textbf{0.23--0.90} & \textbf{0.0232} \\
+\quad Stage III--IV (vs.\ I--II) & & 2.00 & 1.40--2.85 & 0.0001 \\
+\quad + \textit{CD274} (+1 SD) & & 1.05 & 0.86--1.28 & 0.6579 \\
+\quad + Cytotoxic Score (+1 SD) & & 0.90 & 0.73--1.11 & 0.3265 \\
+\midrule
+\textbf{GEO OS (C = 0.633)} & 488 (168) & & & \\
+\quad \textit{KRAS}-Mut (vs.\ WT) & & 1.30 & 0.95--1.77 & 0.0958 \\
+\quad MSI-H (vs.\ MSS) & & 0.82 & 0.49--1.37 & 0.4408 \\
+\quad Stage III--IV (vs.\ I--II) & & 1.90 & 1.39--2.60 & 0.0001 \\
+\quad Age (per +10 yrs) & & 1.33 & 1.16--1.53 & $<$0.0001 \\
+\quad + \textit{CD274} (+1 SD) & & 1.03 & 0.86--1.22 & 0.7725 \\
+\quad + Cytotoxic Score (+1 SD) & & 0.99 & 0.83--1.18 & 0.8867 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across both cohorts and all endpoints, neither individual checkpoints nor composite TME signatures independently predicted survival after adjusting for clinical covariates (TCGA OS $p=0.416\text{--}0.999$; GEO OS $p=0.327\text{--}0.949$; GEO RFS $p=0.327\text{--}1.000$). Furthermore, testing for mediation revealed that adding \textit{CD274} or Cytotoxic score to the TCGA PFS model reduced the \textit{KRAS} log-hazard ratio by only 1.6\% ($\text{HR}=1.60, p=0.0100$) and 3.4\% ($\text{HR}=1.58, p=0.0119$), respectively. Similarly, no \textit{KRAS} $\times$ immune interaction reached significance in TCGA OS (\textit{KRAS}$\times$\textit{CD274} $p=0.511$; \textit{KRAS}$\times$Cytotoxic $p=0.284$; borderline protective trend for \textit{KRAS}$\times$\textit{CD8A}, $\text{HR}=0.715, p=0.0848$).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig3_km_survival_tcga.pdf}
+\caption{Kaplan--Meier overall survival in TCGA-COAD/READ stratified by \textbf{(A)} MSI $\times$ \textit{KRAS} status and \textbf{(B)} \textit{KRAS} $\times$ \textit{CD274} median split, with numbers at risk.}
+\label{fig:fig3}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig4_cox_forest_tcga.pdf}
+\caption{Multivariable Cox proportional hazards forest plots for overall survival in TCGA-COAD/READ ($N=493$, 100 deaths). \textbf{(A)} Base clinical-genomic model. \textbf{(B)} Adjusted hazard ratios per $+1$ SD for each checkpoint and TME signature.}
+\label{fig:fig4}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig5_geo_validation_comparison.pdf}
+\caption{Cross-cohort replication between TCGA-COAD/READ (red squares, RNA-seq) and \texttt{GSE39582} (teal circles, microarray). \textbf{(A)} MSI-adjusted standardized \textit{KRAS} effects across all 12 immune markers. \textbf{(B)} Multivariable Cox hazard ratios across PFS, RFS, and OS.}
+\label{fig:fig5}
+\end{figure*}
+
+\section{Discussion}
+By analyzing 1,027 primary CRCs across RNA-seq and microarray platforms under a unified confounder-controlled framework, this study clarifies three frequently conflated questions in colorectal cancer immunology.
+
+First, \textbf{MSI and \textit{BRAF} confounding accounts for most apparent \textit{KRAS}-linked suppression of canonical immune checkpoints.} Because \textit{KRAS}-wildtype tumors are disproportionately enriched for MSI-H (and \textit{BRAF}-mutant) cases in both TCGA and \texttt{GSE39582}, unadjusted comparisons artificially inflate wildtype checkpoint expression. Once MSI status is controlled, \textit{CD274}, \textit{PDCD1}, \textit{CD8A}, and \textit{CTLA4} show no robust independent \textit{KRAS} effect in either cohort. This directly cautions against interpreting bulk checkpoint expression differences across oncogenic drivers without rigorous mismatch-repair stratification.
+
+Second, \textbf{\textit{KRAS} mutations exert a genuine but selective dampening of cytotoxic effector programs.} Multi-gene cytotoxic signatures (\textit{GZMA, GZMB, GZMH, PRF1, NKG7, GNLY}) proved substantially more sensitive than single checkpoint transcripts, surviving both MSI and \textit{BRAF} adjustment in TCGA and showing the clearest directional replication in \texttt{GSE39582}. This aligns mechanistically with \textit{KRAS}-driven IRF2 repression and impaired cytotoxic T-cell effector recruitment \cite{liao2019,lal2018}, while the non-replication of TCGA Treg depletion in \texttt{GSE39582} demonstrates why external validation is essential before elevating single-cohort immune lineage findings to general claims.
+
+Third, \textbf{adverse \textit{KRAS} progression risk is not mediated by bulk checkpoint or cytotoxic expression.} In TCGA, \textit{KRAS} mutation independently increased progression hazard by 61\%, yet controlling for \textit{CD274} or cytotoxic infiltration attenuated that hazard by less than 4\%. Thus, while \textit{KRAS} modestly blunts cytotoxic tone, its clinical penalty in standard-of-care cohorts likely reflects tumor-intrinsic proliferative, metastatic, and anti-EGFR resistance biology rather than bulk immune exclusion alone.
+
+\subsection{Limitations and Future Work}
+Several limitations warrant consideration. Bulk transcriptomics cannot resolve spatial immune localization (tumor core vs.\ invasive margin) or single-cell macrophage/T-cell exhaustion states. TCGA-COAD/READ combines colon and rectal tumors with shorter OS follow-up (21 months), whereas \texttt{GSE39582} profiles colon tumors exclusively on microarrays with narrower dynamic range for low-abundance transcripts such as \textit{FOXP3} and \textit{CD274}. Additionally, neither cohort received modern immune checkpoint blockade, so these survival models reflect prognostic rather than immunotherapy-predictive effects. Future work integrating allele-specific \textit{KRAS} variants (e.g., G12C vs.\ G12D vs.\ G13D), spatial transcriptomics, and ICI-treated CRC cohorts will refine whether cytotoxic dampening modifies therapeutic sensitivity in MSS disease.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+\end{document}
